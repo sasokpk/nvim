@@ -82,7 +82,7 @@ return {
 
         filesystem = {
             bind_to_cwd = false,
-            use_libuv_file_watcher = true,
+            use_libuv_file_watcher = false,
             filtered_items = {
                 visible = true, -- when true, they will just be displayed differently than normal items
                 never_show = { -- remains hidden even if visible is toggled to true, this overrides always_show

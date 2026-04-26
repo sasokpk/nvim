@@ -50,41 +50,30 @@ local bubbles_theme = {
     },
 }
 
-local function python_interpreter()
-    if vim.bo.filetype == "python" then
-        local python_path = os.getenv("NVIM_PYTHON_PATH")
-        if python_path then
-            -- Check if the path belongs to an environment inside `envs/`
-            local env_name = python_path:match(".*/envs/(.-)/bin/python")
-            if env_name then
-                return " " .. env_name
-            else
-                if python_path:match(".base/bin/python") then
-                    return " Base"
-                else
-                    return " Python Env"
-                end
-            end
-        else
-            return " No Python Interpreter"
-        end
+local python_path = vim.env.NVIM_PYTHON_PATH
+local python_env_label
+
+if python_path and python_path ~= "" then
+    local env_name = python_path:match(".*/envs/(.-)/bin/python")
+    if env_name then
+        python_env_label = " " .. env_name
+    elseif python_path:match(".base/bin/python") then
+        python_env_label = " Base"
     else
-        return ""
+        python_env_label = " Python Env"
     end
+else
+    python_env_label = " No Python Interpreter"
 end
 
-local function lsp_status()
-    if vim.o.columns < 100 then
-        return ""
-    end
-    local clients = vim.lsp.get_clients({ bufnr = 0 })
-    if not clients or #clients == 0 then
-        return ""
-    end
+local function python_interpreter()
+    return vim.bo.filetype == "python" and python_env_label or ""
+end
 
+local function collect_lsp_names(bufnr)
     local hide = { copilot = true } -- add more like `['lazydev']=true` if desired
     local seen, names = {}, {}
-    for _, c in ipairs(clients) do
+    for _, c in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
         local name = c.name or ""
         local lower = name:lower()
         if not hide[lower] and not seen[lower] then
@@ -93,11 +82,22 @@ local function lsp_status()
         end
     end
 
-    if #names == 0 then
-        return ""
-    end
     table.sort(names)
     return table.concat(names, ", ")
+end
+
+local function update_lsp_status(bufnr)
+    if not vim.api.nvim_buf_is_valid(bufnr) then
+        return
+    end
+    vim.b[bufnr].lualine_lsp_status = collect_lsp_names(bufnr)
+end
+
+local function lsp_status()
+    if vim.o.columns < 100 then
+        return ""
+    end
+    return vim.b.lualine_lsp_status or ""
 end
 
 -- Open Trouble workspace diagnostics on click
@@ -164,6 +164,14 @@ return {
             "neovim/nvim-lspconfig",
         },
         config = function()
+            local aug = vim.api.nvim_create_augroup("LualineRuntimeCache", { clear = true })
+            vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach", "BufEnter" }, {
+                group = aug,
+                callback = function(args)
+                    update_lsp_status(args.buf)
+                end,
+            })
+
             require("lualine").setup({
                 options = {
                     theme = bubbles_theme,
@@ -252,7 +260,7 @@ return {
                             icon = " LSP:",
                             color = { fg = "#c6c6c6" },
                             cond = function()
-                                return vim.o.columns >= 100 and #vim.lsp.get_clients({ bufnr = 0 }) > 0
+                                return vim.o.columns >= 100 and (vim.b.lualine_lsp_status or "") ~= ""
                             end,
                             on_click = function()
                                 if vim.bo.buftype == "" then
@@ -264,24 +272,24 @@ return {
                         -- Lazy updates
                         {
                             function()
-                                local ok, status = pcall(require, "lazy.status")
-                                return ok and status.updates() or ""
+                                local status = package.loaded["lazy.status"]
+                                return status and status.updates() or ""
                             end,
                             cond = function()
-                                local ok, status = pcall(require, "lazy.status")
-                                return ok and status.has_updates()
+                                local status = package.loaded["lazy.status"]
+                                return status and status.has_updates()
                             end,
                         },
 
                         -- DAP status
                         {
                             function()
-                                local ok, dap = pcall(require, "dap")
-                                return ok and ("  " .. (dap.status() or "")) or ""
+                                local dap = package.loaded["dap"]
+                                return dap and ("  " .. (dap.status() or "")) or ""
                             end,
                             cond = function()
-                                local ok, dap = pcall(require, "dap")
-                                return ok and dap.status() ~= ""
+                                local dap = package.loaded["dap"]
+                                return dap and dap.status() ~= ""
                             end,
                         },
 

@@ -14,7 +14,6 @@ do
     local aug = vim.api.nvim_create_augroup("GlobalHighlightsOverrides", { clear = true })
 
     local function fix(spec)
-        spec = vim.tbl_extend("force", {}, spec or {})
         if spec.bg == "" then
             spec.bg = "NONE"
         end
@@ -193,8 +192,7 @@ do
         end
     end
 
-    -- Apply once now
-    vim.schedule(apply_overrides)
+    apply_overrides()
 
     -- Re-apply after ANY future :colorscheme
     vim.api.nvim_create_autocmd("ColorScheme", {
@@ -214,19 +212,5 @@ vim.api.nvim_create_autocmd("FileType", {
     pattern = { "markdown" },
     callback = function()
         vim.opt_local.spell = false
-    end,
-})
-
---- ============================================================= ---
-
--- Run Mason updates after Lazy finishes syncing
-vim.api.nvim_create_autocmd("User", {
-    group = vim.api.nvim_create_augroup("AlphaLazyThenMason", { clear = true }),
-    pattern = "LazySync",
-    callback = function()
-        vim.schedule(function()
-            vim.cmd("MasonUpdate")
-            vim.cmd("MasonUpdateAll")
-        end)
     end,
 })

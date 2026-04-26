@@ -1,15 +1,8 @@
 return {
     {
         "mistricky/codesnap.nvim",
-        init = function()
-            local ok, wk = pcall(require, "which-key")
-            if ok then
-                wk.add({
-                    { "<leader>cp", group = "codesnap", mode = "v" },
-                })
-            end
-        end,
         build = "make",
+        cmd = { "CodeSnap", "CodeSnapSave" },
         opts = {
             save_path = "~/Downloads/codesnap.png",
             mac_window_bar = true,

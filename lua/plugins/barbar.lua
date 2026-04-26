@@ -3,22 +3,16 @@ return {
 
     {
         "romgrk/barbar.nvim",
-        event = { "BufReadPost", "BufNewFile" },
+        event = "VeryLazy",
         init = function()
             vim.g.barbar_auto_setup = false
-            local ok, wk = pcall(require, "which-key")
-            if ok then
-                wk.add({
-                    { "<leader>bs", group = "sort buffers", mode = "n" },
-                })
-            end
         end,
         dependencies = {
             "nvim-tree/nvim-web-devicons",
             "lewis6991/gitsigns.nvim",
         },
         opts = {
-            animation = true,
+            animation = false,
             insert_at_start = false,
             auto_hide = false,
             exclude_ft = { "alpha" },

@@ -21,10 +21,11 @@ return {
 
     {
         "kevinhwang91/nvim-ufo",
+        event = "VeryLazy",
         dependencies = { "kevinhwang91/promise-async" },
         opts = {
             provider_selector = function()
-                return { "treesitter", "indent" }
+                return { "lsp", "indent" }
             end,
 
             -- Pretty virtual text for closed folds
@@ -72,6 +73,7 @@ return {
 
     {
         "luukvbaal/statuscol.nvim",
+        event = "VeryLazy",
         opts = function()
             local builtin = require("statuscol.builtin")
 

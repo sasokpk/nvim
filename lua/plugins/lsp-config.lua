@@ -16,8 +16,14 @@ return {
                 severity_sort = true,
             })
 
-            -- Configure LSP keymaps using the new servers['*'] approach
             opts.servers = opts.servers or {}
+            for _, server in ipairs({ "clangd", "pyright", "ruff" }) do
+                opts.servers[server] = vim.tbl_deep_extend("force", opts.servers[server] or {}, {
+                    mason = false,
+                })
+            end
+
+            -- Configure LSP keymaps using the new servers['*'] approach
             opts.servers["*"] = opts.servers["*"] or {}
             local existing_keys = opts.servers["*"].keys or {}
             local custom_keys = {
